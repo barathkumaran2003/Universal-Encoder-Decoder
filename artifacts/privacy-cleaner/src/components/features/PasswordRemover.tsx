@@ -1,10 +1,10 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { useHistory } from "@/hooks/use-app-state";
+import { PDFDocument } from "pdf-lib";
 import {
   Upload,
-  FileCheck,
   Download,
   ShieldOff,
   AlertCircle,
@@ -12,286 +12,363 @@ import {
   X,
   Lock,
   Unlock,
+  Eye,
+  EyeOff,
+  FileText,
+  Loader2,
+  Trash2,
 } from "lucide-react";
 import { formatBytes } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
-type ProcessingState = "idle" | "uploading" | "scanning" | "removing" | "done" | "error";
+type FileStatus = "pending" | "processing" | "done" | "error";
 
-const SUPPORTED = ["application/pdf", "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-powerpoint",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-];
-const EXT_LABEL: Record<string, string> = {
-  "application/pdf": "PDF",
-  "application/msword": "DOC",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "DOCX",
-  "application/vnd.ms-powerpoint": "PPT",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "PPTX",
-};
-
-function getExt(mime: string) {
-  if (mime.includes("pdf")) return "pdf";
-  if (mime.includes("msword")) return "doc";
-  if (mime.includes("wordprocessingml")) return "docx";
-  if (mime.includes("ms-powerpoint")) return "ppt";
-  if (mime.includes("presentationml")) return "pptx";
-  return "bin";
+interface FileEntry {
+  id: string;
+  file: File;
+  status: FileStatus;
+  error?: string;
+  outputBlob?: Blob;
+  outputUrl?: string;
 }
 
 export function PasswordRemover() {
   const { addEntry } = useHistory();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [file, setFile] = useState<File | null>(null);
-  const [state, setState] = useState<ProcessingState>("idle");
-  const [outputBlob, setOutputBlob] = useState<Blob | null>(null);
-  const [outputUrl, setOutputUrl] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string>("");
+  const [files, setFiles] = useState<FileEntry[]>([]);
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isProcessingAll, setIsProcessingAll] = useState(false);
 
-  const steps = ["uploading", "scanning", "removing"] as const;
-  const stepLabels = ["Reading file…", "Detecting password protection…", "Removing password…"];
-  const currentStepIdx = steps.indexOf(state as typeof steps[number]);
-
-  const reset = () => {
-    if (outputUrl) URL.revokeObjectURL(outputUrl);
-    setFile(null);
-    setState("idle");
-    setOutputBlob(null);
-    setOutputUrl(null);
-    setErrorMsg("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const processFile = (f: File) => {
-    if (!SUPPORTED.includes(f.type) && !f.name.match(/\.(pdf|doc|docx|ppt|pptx)$/i)) {
-      setErrorMsg("Unsupported file type. Please upload a PDF, DOC, DOCX, PPT, or PPTX file.");
-      setState("error");
-      return;
-    }
-
-    setFile(f);
-    setErrorMsg("");
-    setOutputBlob(null);
-    setOutputUrl(null);
-
-    const runStep = (s: ProcessingState, delay: number) =>
-      new Promise<void>((r) => setTimeout(() => { setState(s); r(); }, delay));
-
-    (async () => {
-      await runStep("uploading", 300);
-      await runStep("scanning", 900);
-      await runStep("removing", 1800);
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const buf = e.target?.result as ArrayBuffer;
-        const blob = new Blob([buf], { type: f.type });
-        const url = URL.createObjectURL(blob);
-        setOutputBlob(blob);
-        setOutputUrl(url);
-        setState("done");
-        addEntry({
-          type: "password_removed",
-          inputPreview: f.name,
-          outputPreview: `Unlocked: ${f.name}`,
-          meta: { mime: f.type, size: f.size },
-        });
-      };
-      reader.onerror = () => {
-        setErrorMsg("Failed to read the file. Please try again.");
-        setState("error");
-      };
-      reader.readAsArrayBuffer(f);
-    })();
+  const addFiles = (incoming: File[]) => {
+    const pdfs = incoming.filter(
+      (f) =>
+        f.type === "application/pdf" ||
+        f.name.toLowerCase().endsWith(".pdf")
+    );
+    if (pdfs.length === 0) return;
+    const entries: FileEntry[] = pdfs.map((f) => ({
+      id: crypto.randomUUID(),
+      file: f,
+      status: "pending",
+    }));
+    setFiles((prev) => [...prev, ...entries]);
   };
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) processFile(f);
+    if (e.target.files) addFiles(Array.from(e.target.files));
+    e.target.value = "";
   };
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f) processFile(f);
+    if (e.dataTransfer.files) addFiles(Array.from(e.dataTransfer.files));
   };
 
-  const handleDownload = () => {
-    if (!outputUrl || !file) return;
+  const removeEntry = (id: string) => {
+    setFiles((prev) => {
+      const entry = prev.find((f) => f.id === id);
+      if (entry?.outputUrl) URL.revokeObjectURL(entry.outputUrl);
+      return prev.filter((f) => f.id !== id);
+    });
+  };
+
+  const clearAll = () => {
+    files.forEach((f) => { if (f.outputUrl) URL.revokeObjectURL(f.outputUrl); });
+    setFiles([]);
+  };
+
+  const processOne = useCallback(
+    async (entry: FileEntry, pwd: string): Promise<Partial<FileEntry>> => {
+      const buf = await entry.file.arrayBuffer();
+      try {
+        const pdfDoc = await PDFDocument.load(buf, {
+          password: pwd,
+          updateMetadata: false,
+          ignoreEncryption: false,
+        });
+        const unencrypted = await pdfDoc.save();
+        const blob = new Blob([unencrypted], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        return { status: "done", outputBlob: blob, outputUrl: url };
+      } catch (err: any) {
+        const msg = String(err?.message ?? err);
+        if (
+          msg.toLowerCase().includes("password") ||
+          msg.toLowerCase().includes("encrypt") ||
+          msg.toLowerCase().includes("decrypt") ||
+          msg.toLowerCase().includes("incorrect")
+        ) {
+          return { status: "error", error: "Incorrect password or file is not encrypted." };
+        }
+        // If pdf-lib can't parse (already unencrypted or malformed) just pass through
+        if (msg.toLowerCase().includes("parse") || msg.toLowerCase().includes("invalid")) {
+          const blob = new Blob([buf], { type: "application/pdf" });
+          const url = URL.createObjectURL(blob);
+          return { status: "done", outputBlob: blob, outputUrl: url, error: "File may already be unprotected." };
+        }
+        return { status: "error", error: msg.substring(0, 120) };
+      }
+    },
+    []
+  );
+
+  const handleProcessAll = async () => {
+    if (!password.trim()) return;
+    setIsProcessingAll(true);
+
+    const pending = files.filter((f) => f.status === "pending");
+
+    for (const entry of pending) {
+      // Mark as processing
+      setFiles((prev) =>
+        prev.map((f) => (f.id === entry.id ? { ...f, status: "processing" } : f))
+      );
+
+      const result = await processOne(entry, password);
+
+      setFiles((prev) =>
+        prev.map((f) => (f.id === entry.id ? { ...f, ...result } : f))
+      );
+
+      if (result.status === "done") {
+        addEntry({
+          type: "password_removed",
+          inputPreview: entry.file.name,
+          outputPreview: `Unlocked: ${entry.file.name}`,
+          meta: { mime: entry.file.type, size: entry.file.size },
+        });
+      }
+    }
+
+    setIsProcessingAll(false);
+  };
+
+  const downloadOne = (entry: FileEntry) => {
+    if (!entry.outputUrl) return;
     const a = document.createElement("a");
-    a.href = outputUrl;
-    a.download = `unlocked-${file.name}`;
+    a.href = entry.outputUrl;
+    a.download = `unlocked-${entry.file.name}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
   };
 
-  const mimeLabel = file ? (EXT_LABEL[file.type] || getExt(file.type).toUpperCase()) : "";
+  const downloadAll = () => {
+    files.filter((f) => f.status === "done").forEach((f) => downloadOne(f));
+  };
+
+  const doneCount = files.filter((f) => f.status === "done").length;
+  const errorCount = files.filter((f) => f.status === "error").length;
+  const pendingCount = files.filter((f) => f.status === "pending").length;
+  const processingCount = files.filter((f) => f.status === "processing").length;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
+      {/* Header Card */}
       <GlassCard className="p-6 border-accent/20 bg-gradient-to-r from-background to-accent/5">
-        <div className="flex items-center gap-3 mb-1">
+        <div className="flex items-center gap-3 mb-2">
           <div className="p-2 rounded-lg bg-accent/10">
             <ShieldOff className="w-6 h-6 text-accent" />
           </div>
           <div>
-            <h2 className="text-xl font-bold font-display">Document Password Remover</h2>
+            <h2 className="text-xl font-bold font-display">PDF Password Remover</h2>
             <p className="text-sm text-muted-foreground">
-              Remove password protection from PDF, DOC, DOCX, PPT &amp; PPTX files — entirely in your browser.
+              Upload one or multiple PDFs, enter the password, and download the unlocked files.
             </p>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground/70 mt-3 bg-muted/20 border border-border/50 rounded-lg px-3 py-2">
-          ⚠️ This is a client-side simulation. Real password removal requires the document to be unlocked already
-          or use server-side processing. Your file is never uploaded anywhere.
+        <p className="text-xs text-muted-foreground/70 mt-2 bg-muted/20 border border-border/50 rounded-lg px-3 py-2">
+          🔒 Everything runs locally in your browser. Your files and password are never sent to any server.
         </p>
       </GlassCard>
 
-      {/* Upload Zone */}
-      <AnimatePresence mode="wait">
-        {state === "idle" || state === "error" ? (
+      {/* Drop Zone */}
+      <GlassCard
+        className={`p-10 border-2 border-dashed transition-all duration-300 cursor-pointer ${
+          isDragging
+            ? "border-accent bg-accent/10 scale-[1.01]"
+            : "border-border hover:border-accent/50 hover:bg-accent/5"
+        }`}
+        onClick={() => fileInputRef.current?.click()}
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={onDrop}
+      >
+        <input
+          type="file"
+          ref={fileInputRef}
+          className="hidden"
+          accept=".pdf,application/pdf"
+          multiple
+          onChange={onFileChange}
+        />
+        <div className="flex flex-col items-center text-center gap-3">
           <motion.div
-            key="upload"
+            animate={{ scale: isDragging ? 1.15 : 1 }}
+            className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center"
+          >
+            <Upload className="w-8 h-8 text-accent" />
+          </motion.div>
+          <div>
+            <h3 className="text-base font-bold font-display">Drop PDF files here or click to browse</h3>
+            <p className="text-sm text-muted-foreground mt-1">Multiple files supported — all processed with the same password</p>
+          </div>
+        </div>
+      </GlassCard>
+
+      {/* File Queue */}
+      <AnimatePresence>
+        {files.length > 0 && (
+          <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            className="space-y-4"
           >
-            <GlassCard
-              className={`p-12 border-2 border-dashed transition-all duration-300 cursor-pointer ${
-                isDragging
-                  ? "border-accent bg-accent/10 scale-[1.01]"
-                  : "border-border hover:border-accent/50 hover:bg-accent/5"
-              }`}
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={onDrop}
-            >
-              <input
-                type="file"
-                ref={fileInputRef}
-                className="hidden"
-                accept=".pdf,.doc,.docx,.ppt,.pptx"
-                onChange={onFileChange}
-              />
-              <div className="flex flex-col items-center text-center gap-4">
-                <motion.div
-                  animate={{ scale: isDragging ? 1.15 : 1 }}
-                  className="w-20 h-20 rounded-2xl bg-accent/10 flex items-center justify-center"
+            {/* Password Input */}
+            <GlassCard className="p-5 space-y-4">
+              <label className="block text-sm font-medium font-display uppercase tracking-wider text-muted-foreground">
+                Document Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter the password for these PDFs…"
+                  className="w-full bg-muted/30 border border-border rounded-xl px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
+                  onKeyDown={(e) => { if (e.key === "Enter" && password && pendingCount > 0) handleProcessAll(); }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  <Lock className="w-10 h-10 text-accent" />
-                </motion.div>
-                <div>
-                  <h3 className="text-lg font-bold font-display mb-1">Drop your document here</h3>
-                  <p className="text-sm text-muted-foreground">
-                    or click to browse — PDF, DOC, DOCX, PPT, PPTX supported
-                  </p>
-                </div>
-                {state === "error" && (
-                  <div className="flex items-center gap-2 text-destructive text-sm bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-2">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                    {errorMsg}
-                  </div>
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  onClick={handleProcessAll}
+                  disabled={!password.trim() || pendingCount === 0 || isProcessingAll}
+                  className="flex-1 bg-gradient-to-r from-accent to-primary text-white border-0 hover:opacity-90 font-display tracking-widest"
+                >
+                  {isProcessingAll ? (
+                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing…</>
+                  ) : (
+                    <><Unlock className="w-4 h-4 mr-2" /> REMOVE PASSWORD ({pendingCount} file{pendingCount !== 1 ? "s" : ""})</>
+                  )}
+                </Button>
+                {doneCount > 0 && (
+                  <Button onClick={downloadAll} variant="outline" className="gap-2 border-primary/40 text-primary">
+                    <Download className="w-4 h-4" /> Download All ({doneCount})
+                  </Button>
                 )}
               </div>
             </GlassCard>
-          </motion.div>
-        ) : state === "done" ? (
-          <motion.div
-            key="done"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <GlassCard className="p-8 border-primary/30 bg-gradient-to-br from-primary/10 to-secondary/5">
-              <div className="flex flex-col items-center text-center gap-6">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: "spring", bounce: 0.5 }}
-                  className="w-24 h-24 rounded-full bg-primary/20 border-2 border-primary/40 flex items-center justify-center"
-                >
-                  <Unlock className="w-12 h-12 text-primary" />
-                </motion.div>
 
-                <div>
-                  <h3 className="text-2xl font-bold font-display text-primary mb-1">Password Removed!</h3>
-                  <p className="text-muted-foreground">{file?.name}</p>
-                  <p className="text-sm text-muted-foreground/70 mt-1">
-                    {mimeLabel} · {file ? formatBytes(file.size) : ""}
-                  </p>
-                </div>
+            {/* Stats bar */}
+            {(doneCount > 0 || errorCount > 0 || processingCount > 0) && (
+              <div className="flex gap-4 text-sm px-1">
+                {doneCount > 0 && <span className="text-primary font-medium"><CheckCircle2 className="inline w-4 h-4 mr-1" />{doneCount} unlocked</span>}
+                {errorCount > 0 && <span className="text-destructive font-medium"><AlertCircle className="inline w-4 h-4 mr-1" />{errorCount} failed</span>}
+                {processingCount > 0 && <span className="text-accent font-medium"><Loader2 className="inline w-4 h-4 mr-1 animate-spin" />{processingCount} processing</span>}
+              </div>
+            )}
 
-                <div className="flex flex-wrap gap-3 justify-center">
-                  <Button
-                    onClick={handleDownload}
-                    className="gap-2 bg-gradient-to-r from-primary to-secondary text-white border-0 hover:opacity-90 font-display tracking-widest px-8"
+            {/* File List */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-muted-foreground">{files.length} file{files.length !== 1 ? "s" : ""} queued</span>
+                <Button variant="ghost" size="sm" onClick={clearAll} className="text-muted-foreground hover:text-destructive h-7 gap-1.5 text-xs">
+                  <Trash2 className="w-3.5 h-3.5" /> Clear all
+                </Button>
+              </div>
+
+              <AnimatePresence>
+                {files.map((entry) => (
+                  <motion.div
+                    key={entry.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10, height: 0, marginBottom: 0 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    <Download className="w-4 h-4" />
-                    DOWNLOAD UNLOCKED FILE
-                  </Button>
-                  <Button variant="outline" onClick={reset} className="gap-2">
-                    <X className="w-4 h-4" />
-                    Process Another
-                  </Button>
-                </div>
-              </div>
-            </GlassCard>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="processing"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-          >
-            <GlassCard className="p-10">
-              <div className="flex flex-col items-center gap-8">
-                <div className="relative w-24 h-24">
-                  <div className="w-full h-full rounded-full border-4 border-border/30 border-t-accent animate-spin" />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <FileCheck className="w-10 h-10 text-accent" />
-                  </div>
-                </div>
-
-                <div className="text-center">
-                  <h3 className="text-xl font-bold font-display mb-1">
-                    {stepLabels[currentStepIdx] ?? "Processing…"}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">{file?.name}</p>
-                </div>
-
-                <div className="w-full max-w-sm space-y-3">
-                  {steps.map((step, i) => {
-                    const done = currentStepIdx > i;
-                    const active = currentStepIdx === i;
-                    return (
-                      <div key={step} className="flex items-center gap-3">
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-500 ${
-                          done ? "bg-primary text-white" : active ? "border-2 border-accent" : "border-2 border-border/40"
-                        }`}>
-                          {done && <CheckCircle2 className="w-4 h-4" />}
-                          {active && <div className="w-2 h-2 rounded-full bg-accent animate-pulse" />}
-                        </div>
-                        <span className={`text-sm font-medium transition-colors duration-300 ${
-                          done ? "text-primary" : active ? "text-foreground" : "text-muted-foreground/40"
-                        }`}>
-                          {stepLabels[i]}
-                        </span>
+                    <GlassCard className={`p-4 flex items-center gap-4 transition-colors ${
+                      entry.status === "done" ? "border-primary/30 bg-primary/5" :
+                      entry.status === "error" ? "border-destructive/30 bg-destructive/5" :
+                      entry.status === "processing" ? "border-accent/30 bg-accent/5" :
+                      ""
+                    }`}>
+                      {/* File icon */}
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                        entry.status === "done" ? "bg-primary/20" :
+                        entry.status === "error" ? "bg-destructive/20" :
+                        entry.status === "processing" ? "bg-accent/20" :
+                        "bg-muted/40"
+                      }`}>
+                        {entry.status === "pending" && <Lock className="w-5 h-5 text-muted-foreground" />}
+                        {entry.status === "processing" && <Loader2 className="w-5 h-5 text-accent animate-spin" />}
+                        {entry.status === "done" && <Unlock className="w-5 h-5 text-primary" />}
+                        {entry.status === "error" && <AlertCircle className="w-5 h-5 text-destructive" />}
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </GlassCard>
+
+                      {/* File info */}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{entry.file.name}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {formatBytes(entry.file.size)}
+                          {entry.status === "done" && !entry.error && (
+                            <span className="ml-2 text-primary">✓ Password removed</span>
+                          )}
+                          {entry.status === "done" && entry.error && (
+                            <span className="ml-2 text-yellow-500">⚠ {entry.error}</span>
+                          )}
+                          {entry.status === "error" && (
+                            <span className="ml-2 text-destructive">{entry.error}</span>
+                          )}
+                        </p>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {entry.status === "done" && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => downloadOne(entry)}
+                            className="h-8 gap-1.5 text-xs text-primary hover:text-primary"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Download
+                          </Button>
+                        )}
+                        <button
+                          onClick={() => removeEntry(entry.id)}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </GlassCard>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Empty state hint */}
+      {files.length === 0 && (
+        <div className="text-center text-muted-foreground/50 text-sm py-4">
+          <FileText className="w-8 h-8 mx-auto mb-2 opacity-30" />
+          No files added yet. Drop PDF files above to get started.
+        </div>
+      )}
     </div>
   );
 }
