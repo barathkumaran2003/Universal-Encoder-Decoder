@@ -1,0 +1,162 @@
+{
+  "project_name": "Privacy Cleaner + Universal Encoder Decoder",
+  "framework": "React + Vite",
+  "description": "A modern SaaS tool that combines privacy data cleaning and universal encoding/decoding. Users can clean sensitive data and encode/decode text, images, videos, audio, URLs, and documents into text format using localStorage persistence.",
+
+  "features": {
+    "privacy_cleaner": [
+      "Paste or type text input",
+      "Detect and remove emails",
+      "Detect and remove phone numbers",
+      "Detect and remove links and sensitive data",
+      "Highlight sensitive data before removal",
+      "Cleaned output preview",
+      "Copy cleaned text",
+      "Download cleaned text"
+    ],
+
+    "encoder_decoder": [
+      "Encode text, URL, image, audio, video, document into text format",
+      "Decode encoded text back to original format",
+      "File upload support (image, video, audio, document)",
+      "Convert files to Base64 encoded text",
+      "Download decoded files",
+      "Preview encoded and decoded data"
+    ],
+
+    "advanced_features": [
+      "Toggle filters (email, phone, links)",
+      "Real-time preview",
+      "History stored in localStorage",
+      "Search history",
+      "Delete history",
+      "Auto-save user preferences",
+      "Switch between Cleaner and Encoder tabs"
+    ],
+
+    "storage": {
+      "type": "localStorage",
+      "keys": [
+        "privacy_history",
+        "encoded_history",
+        "decoded_history",
+        "user_preferences",
+        "theme_mode"
+      ],
+      "persist": true
+    }
+  },
+
+  "ui_design": {
+    "theme": "Ultra Modern Bright Neon + Glassmorphism",
+    "mode": ["Light Mode", "Dark Mode"],
+
+    "style": [
+      "Bright gradient colors (indigo, cyan, purple, pink)",
+      "Glassmorphism cards",
+      "Neon glow effects",
+      "High contrast readable fonts",
+      "Modern SaaS UI",
+      "Clean minimal layout"
+    ],
+
+    "color_palette": {
+      "primary": "#6366F1",
+      "secondary": "#06B6D4",
+      "accent": "#EC4899",
+      "dark_bg": "#020617",
+      "light_bg": "#F8FAFC",
+      "text_dark": "#0F172A",
+      "text_light": "#E2E8F0"
+    },
+
+    "layout": {
+      "navbar": "Top bar with tool name only (no Etoolspot branding) + theme toggle",
+      "main": "Tabbed interface",
+      "tabs": ["Privacy Cleaner", "Encoder", "Decoder"],
+      "left_panel": "Input area",
+      "right_panel": "Output preview",
+      "bottom": "History section"
+    },
+
+    "components": [
+      "Glowing textarea",
+      "Drag and drop file upload",
+      "Toggle switches",
+      "Gradient action buttons",
+      "Copy and download buttons",
+      "History cards",
+      "Theme switch toggle",
+      "Tabs navigation"
+    ],
+
+    "animations": [
+      "Framer Motion transitions",
+      "Hover scale effects",
+      "Smooth fade animations",
+      "Button glow animation"
+    ],
+
+    "images": [
+      "Cybersecurity abstract background",
+      "Neon gradient UI patterns",
+      "Digital encryption visuals"
+    ]
+  },
+
+  "logic": {
+    "regex_patterns": {
+      "email": "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-z]{2,}",
+      "phone": "\\b\\d{10}\\b",
+      "links": "https?:\\/\\/[^\\s]+"
+    },
+    "cleaning_method": "Replace detected patterns with [REMOVED]",
+
+    "encoding": {
+      "method": "Base64 encoding using FileReader API",
+      "supported_types": ["text", "image", "audio", "video", "document", "url"]
+    },
+
+    "decoding": {
+      "method": "Base64 decoding to reconstruct original file"
+    }
+  },
+
+  "pages": [
+    "PrivacyEncoderTool"
+  ],
+
+  "tech_stack": {
+    "frontend": "React + Vite",
+    "state_management": "Context API + useState",
+    "styling": "Tailwind CSS",
+    "animations": "Framer Motion",
+    "icons": "Lucide React"
+  },
+
+  "folder_structure": {
+    "src": [
+      "components",
+      "pages",
+      "utils",
+      "hooks",
+      "context",
+      "assets"
+    ]
+  },
+
+  "special_instructions": [
+    "Do not use backend or database",
+    "Use only localStorage for persistence",
+    "Make UI visually stunning and unique",
+    "Ensure light and dark mode toggle works perfectly",
+    "Show only tool name in navbar (no Etoolspot branding)",
+    "Use bright modern gradients",
+    "Make mobile responsive",
+    "Add loading animations",
+    "Ensure reusable clean components",
+    "Optimize for performance"
+  ],
+
+  "run_command": "npm install && npm run dev"
+}

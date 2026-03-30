@@ -1,0 +1,17 @@
+packages:
+  "framer-motion": "For fluid tab transitions and glassmorphism entrance animations"
+  "clsx": "For conditional class name merging"
+  "tailwind-merge": "To properly merge tailwind classes in reusable components"
+  "date-fns": "For formatting history timestamps nicely"
+  "lucide-react": "For beautiful consistent icons across the neon UI"
+
+images:
+  - path: "artifacts/privacy-cleaner/public/images/neon-bg.png"
+    description: "Abstract dark cybersecurity background with subtle glowing neon grid lines, floating particles, deep indigo and cyan hues, very dark and moody, 4k, high quality"
+    aspect_ratio: "16:9"
+
+notes:
+  - "The application is entirely client-side. No backend API is needed."
+  - "All data (history, preferences, theme) is persisted locally using browser localStorage."
+  - "File encoding uses FileReader API to convert to Data URLs (Base64)."
+  - "Uses standard browser APIs for clipboard operations."
