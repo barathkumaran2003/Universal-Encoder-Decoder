@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { LayoutDashboard, Shield, Code, Unlock, Link as LinkIcon, Settings, Menu, ChevronLeft } from "lucide-react";
+import { LayoutDashboard, Shield, Code, Unlock, Link as LinkIcon, ShieldOff, Settings, Menu, ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 
-export type PageId = "dashboard" | "privacy" | "encode" | "decode" | "url-shortener" | "settings";
+export type PageId = "dashboard" | "privacy" | "encode" | "decode" | "url-shortener" | "password-remover" | "settings";
 
 interface SidebarProps {
   activePage: PageId;
@@ -19,6 +19,7 @@ export const navItems = [
   { id: "encode" as PageId, label: "Encoder", icon: Code, color: "var(--secondary)" },
   { id: "decode" as PageId, label: "Decoder", icon: Unlock, color: "var(--accent)" },
   { id: "url-shortener" as PageId, label: "URL Shortener", icon: LinkIcon, color: "var(--primary)" },
+  { id: "password-remover" as PageId, label: "Password Remover", icon: ShieldOff, color: "var(--accent)" },
 ];
 
 export function Sidebar({ activePage, setActivePage, isMobileOpen, setIsMobileOpen }: SidebarProps) {

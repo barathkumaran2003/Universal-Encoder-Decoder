@@ -17,7 +17,7 @@ export function useTheme() {
 
 export type HistoryEntry = {
   id: string;
-  type: "privacy" | "encoded" | "decoded" | "url_shortened";
+  type: "privacy" | "encoded" | "decoded" | "url_shortened" | "password_removed";
   timestamp: number;
   inputPreview: string;
   outputPreview: string;

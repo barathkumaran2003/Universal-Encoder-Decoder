@@ -82,24 +82,51 @@ export function Decoder() {
 
   const handleDownload = () => {
     if (parsedData?.type !== 'file') return;
-    
-    const a = document.createElement("a");
-    a.href = parsedData.fullUrl;
-    
-    // Guess extension based on mime
-    let ext = "bin";
-    if (parsedData.mime.includes("image/png")) ext = "png";
-    if (parsedData.mime.includes("image/jpeg")) ext = "jpg";
-    if (parsedData.mime.includes("image/svg")) ext = "svg";
-    if (parsedData.mime.includes("audio/")) ext = "mp3";
-    if (parsedData.mime.includes("video/")) ext = "mp4";
-    if (parsedData.mime.includes("pdf")) ext = "pdf";
-    if (parsedData.mime.includes("text/")) ext = "txt";
 
-    a.download = `decoded-file-${Date.now()}.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    // Guess extension based on mime
+    const mime = parsedData.mime.toLowerCase();
+    let ext = "bin";
+    if (mime.includes("image/png")) ext = "png";
+    else if (mime.includes("image/jpeg") || mime.includes("image/jpg")) ext = "jpg";
+    else if (mime.includes("image/gif")) ext = "gif";
+    else if (mime.includes("image/webp")) ext = "webp";
+    else if (mime.includes("image/svg")) ext = "svg";
+    else if (mime.includes("audio/mpeg") || mime.includes("audio/mp3")) ext = "mp3";
+    else if (mime.includes("audio/wav")) ext = "wav";
+    else if (mime.includes("audio/ogg")) ext = "ogg";
+    else if (mime.includes("video/mp4")) ext = "mp4";
+    else if (mime.includes("video/webm")) ext = "webm";
+    else if (mime.includes("pdf")) ext = "pdf";
+    else if (mime.includes("text/")) ext = "txt";
+    else if (mime.includes("msword") || mime.includes("wordprocessingml")) ext = "docx";
+
+    try {
+      // Use Blob + createObjectURL for reliable downloads (avoids data URL length limits)
+      const byteChars = atob(parsedData.base64);
+      const byteNums = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) {
+        byteNums[i] = byteChars.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNums);
+      const blob = new Blob([byteArray], { type: parsedData.mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `decoded-file-${Date.now()}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Fallback: direct data URL
+      const a = document.createElement("a");
+      a.href = parsedData.fullUrl;
+      a.download = `decoded-file-${Date.now()}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
     handleDecodeRecord();
   };
 

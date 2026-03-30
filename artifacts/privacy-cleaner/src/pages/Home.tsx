@@ -6,6 +6,7 @@ import { Decoder } from "@/components/features/Decoder";
 import { Dashboard } from "@/pages/Dashboard";
 import { URLShortener } from "@/components/features/URLShortener";
 import { Settings as SettingsPage } from "@/pages/Settings";
+import { PasswordRemover } from "@/components/features/PasswordRemover";
 import { HistorySidebar } from "@/components/HistorySidebar";
 import { useTheme } from "@/hooks/use-app-state";
 import { Moon, Sun, History, Menu } from "lucide-react";
@@ -85,6 +86,7 @@ export default function Home() {
               {activePage === "encode" && <Encoder />}
               {activePage === "decode" && <Decoder />}
               {activePage === "url-shortener" && <URLShortener />}
+              {activePage === "password-remover" && <PasswordRemover />}
               {activePage === "settings" && <SettingsPage />}
             </motion.div>
           </AnimatePresence>

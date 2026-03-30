@@ -1,0 +1,161 @@
+{
+  "project_name": "Etoolspot - Ultimate Tool Suite",
+  "framework": "React + Vite",
+  "description": "A premium SaaS tool suite including Privacy Cleaner, Encoder/Decoder, URL Shortener, and Document Password Remover with advanced localStorage-based persistence.",
+
+  "features": {
+    "privacy_cleaner": [
+      "Paste or type text input",
+      "Detect and remove emails",
+      "Detect and remove phone numbers",
+      "Detect and remove links and sensitive data",
+      "Highlight sensitive data before removal",
+      "Cleaned output preview",
+      "Copy cleaned text",
+      "Download cleaned text"
+    ],
+
+    "encoder_decoder": [
+      "Encode text, URL, image, audio, video, document into text",
+      "Decode encoded text back to original format",
+      "File upload support",
+      "Base64 encoding/decoding",
+      "Download decoded files (FIXED)",
+      "Preview encoded/decoded content",
+      "Download encoded output (NEW)"
+    ],
+
+    "url_shortener": [
+      "Convert long URLs into short URLs",
+      "Custom short code support (optional input)",
+      "Auto-generate random short codes",
+      "Copy shortened URL",
+      "Direct redirect on paste (FIXED)",
+      "Track clicks using localStorage",
+      "History of shortened URLs",
+      "Optional base URL display (hide/show toggle)"
+    ],
+
+    "document_password_remover": [
+      "Upload PDF, DOC, PPT files",
+      "Detect password-protected documents",
+      "Remove password automatically (client-side simulation)",
+      "Download unlocked file",
+      "Preview unlocked document",
+      "Fast processing UI with loading indicator"
+    ],
+
+    "dashboard": [
+      "Overview cards (cleaned, encoded, shortened, unlocked)",
+      "Recent activity list",
+      "Quick access buttons",
+      "Usage statistics from localStorage"
+    ],
+
+    "settings": [
+      "Light/Dark mode toggle",
+      "Clear all history",
+      "Export data",
+      "Import data",
+      "Theme customization"
+    ],
+
+    "advanced_features": [
+      "Tabbed navigation",
+      "Real-time preview",
+      "Search history",
+      "Delete history",
+      "Auto-save preferences"
+    ],
+
+    "storage": {
+      "type": "localStorage",
+      "keys": [
+        "privacy_history",
+        "encoded_history",
+        "decoded_history",
+        "url_history",
+        "password_removed_history",
+        "dashboard_stats",
+        "user_preferences",
+        "theme_mode"
+      ],
+      "persist": true
+    }
+  },
+
+  "ui_design": {
+    "note": "DO NOT CHANGE EXISTING UI DESIGN",
+    "keep_existing_ui": true
+  },
+
+  "logic": {
+    "regex_patterns": {
+      "email": "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-z]{2,}",
+      "phone": "\\b\\d{10}\\b",
+      "links": "https?:\\/\\/[^\\s]+"
+    },
+
+    "cleaning_method": "Replace detected patterns with [REMOVED]",
+
+    "encoding": {
+      "method": "Base64 using FileReader",
+      "download_fix": "Ensure blob creation and anchor click trigger works"
+    },
+
+    "decoding": {
+      "method": "Base64 decode",
+      "download_fix": "Use Blob + URL.createObjectURL for download"
+    },
+
+    "url_shortening": {
+      "method": "localStorage mapping",
+      "redirect_fix": "On app load, detect path and auto-redirect",
+      "example": "window.location.pathname lookup",
+      "custom_code_optional": true,
+      "hide_prefix_option": true
+    },
+
+    "document_password_removal": {
+      "method": "Client-side processing using file reader",
+      "note": "Simulate unlock (real unlock requires backend or library)",
+      "supported_formats": ["pdf", "doc", "ppt"]
+    }
+  },
+
+  "bug_fixes": [
+    "Fix download not triggering after decoding (use Blob URL + click)",
+    "Make URL shortener prefix optional or hidden",
+    "Enable direct URL redirect without button click",
+    "Add download button for encoded output",
+    "Improve file handling for decoding preview"
+  ],
+
+  "pages": [
+    "Dashboard",
+    "PrivacyEncoderTool",
+    "URLShortener",
+    "PasswordRemover",
+    "Settings"
+  ],
+
+  "tech_stack": {
+    "frontend": "React + Vite",
+    "state_management": "Context API + useState",
+    "styling": "Tailwind CSS",
+    "animations": "Framer Motion",
+    "icons": "Lucide React"
+  },
+
+  "special_instructions": [
+    "DO NOT modify UI design",
+    "Only fix functionality and add features",
+    "Ensure all downloads work correctly",
+    "Ensure URL redirect works automatically",
+    "Keep code scalable and clean",
+    "Use localStorage only",
+    "Maintain performance"
+  ],
+
+  "run_command": "npm install && npm run dev"
+}

@@ -3,7 +3,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { useHistory, useUrlHistory } from "@/hooks/use-app-state";
 import { formatDistanceToNow } from "date-fns";
 import { motion } from "framer-motion";
-import { Shield, Code, Unlock, Link as LinkIcon, History, ArrowRight } from "lucide-react";
+import { Shield, Code, Unlock, Link as LinkIcon, ShieldOff, History, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface DashboardProps {
@@ -18,6 +18,7 @@ export function Dashboard({ navigate }: DashboardProps) {
   const encodedCount = history.filter(h => h.type === "encoded").length;
   const decodedCount = history.filter(h => h.type === "decoded").length;
   const urlsCount = urlHistory.length;
+  const unlockedCount = history.filter(h => h.type === "password_removed").length;
 
   const recentActivity = [...history].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
 
@@ -27,6 +28,7 @@ export function Dashboard({ navigate }: DashboardProps) {
       case 'encoded': return <Code className="w-5 h-5 text-secondary" />;
       case 'decoded': return <Unlock className="w-5 h-5 text-accent" />;
       case 'url_shortened': return <LinkIcon className="w-5 h-5 text-primary" />;
+      case 'password_removed': return <ShieldOff className="w-5 h-5 text-accent" />;
       default: return <History className="w-5 h-5" />;
     }
   };
@@ -36,6 +38,7 @@ export function Dashboard({ navigate }: DashboardProps) {
     { title: "Total Encoded", count: encodedCount, icon: Code, color: "text-secondary", bg: "bg-secondary/10", nav: "encode" },
     { title: "Total Decoded", count: decodedCount, icon: Unlock, color: "text-accent", bg: "bg-accent/10", nav: "decode" },
     { title: "URLs Shortened", count: urlsCount, icon: LinkIcon, color: "text-primary", bg: "bg-primary/10", nav: "url-shortener" },
+    { title: "Docs Unlocked", count: unlockedCount, icon: ShieldOff, color: "text-accent", bg: "bg-accent/10", nav: "password-remover" },
   ];
 
   return (
@@ -52,7 +55,7 @@ export function Dashboard({ navigate }: DashboardProps) {
         </div>
       </GlassCard>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
         {statCards.map((stat, i) => {
           const Icon = stat.icon;
           return (
@@ -135,6 +138,9 @@ export function Dashboard({ navigate }: DashboardProps) {
               </Button>
               <Button className="w-full justify-start gap-3" variant="outline" onClick={() => navigate('url-shortener')}>
                 <LinkIcon className="w-4 h-4 text-accent" /> Shorten URL
+              </Button>
+              <Button className="w-full justify-start gap-3" variant="outline" onClick={() => navigate('password-remover')}>
+                <ShieldOff className="w-4 h-4 text-accent" /> Remove Password
               </Button>
             </div>
           </GlassCard>

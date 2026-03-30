@@ -3,7 +3,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useHistory } from "@/hooks/use-app-state";
-import { Copy, Upload, Type, FileUp, X, CheckCircle2 } from "lucide-react";
+import { Copy, Upload, Type, FileUp, X, CheckCircle2, Download } from "lucide-react";
 import { formatBytes } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -86,6 +86,19 @@ export function Encoder() {
     await navigator.clipboard.writeText(output);
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
+  };
+
+  const handleDownload = () => {
+    if (!output) return;
+    const blob = new Blob([output], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `encoded-${Date.now()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -191,6 +204,9 @@ export function Encoder() {
             <span className="text-xs text-muted-foreground">
               {output ? formatBytes(new Blob([output]).size) : '0 Bytes'}
             </span>
+            <Button variant="ghost" size="sm" onClick={handleDownload} disabled={!output} className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+              <Download className="w-3.5 h-3.5" /> Download
+            </Button>
           </div>
         </GlassCard>
 
