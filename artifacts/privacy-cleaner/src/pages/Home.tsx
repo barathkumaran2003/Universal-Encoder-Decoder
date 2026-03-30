@@ -1,31 +1,30 @@
 import React, { useState } from "react";
-import { GlassCard } from "@/components/ui/glass-card";
-import { Button } from "@/components/ui/button";
+import { Sidebar, PageId, navItems } from "@/components/layout/Sidebar";
 import { PrivacyCleaner } from "@/components/features/PrivacyCleaner";
 import { Encoder } from "@/components/features/Encoder";
 import { Decoder } from "@/components/features/Decoder";
+import { Dashboard } from "@/pages/Dashboard";
+import { URLShortener } from "@/components/features/URLShortener";
+import { Settings as SettingsPage } from "@/pages/Settings";
 import { HistorySidebar } from "@/components/HistorySidebar";
 import { useTheme } from "@/hooks/use-app-state";
-import { Shield, Code, Unlock, Moon, Sun, History, Sparkles } from "lucide-react";
-import { motion } from "framer-motion";
-
-type Tab = "privacy" | "encode" | "decode";
+import { Moon, Sun, History, Menu } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
   const { theme, setTheme } = useTheme();
-  const [activeTab, setActiveTab] = useState<Tab>("privacy");
+  const [activePage, setActivePage] = useState<PageId>("dashboard");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
 
-  const tabs = [
-    { id: "privacy", label: "Privacy Cleaner", icon: Shield, color: "var(--primary)" },
-    { id: "encode", label: "Base64 Encoder", icon: Code, color: "var(--secondary)" },
-    { id: "decode", label: "Base64 Decoder", icon: Unlock, color: "var(--accent)" },
-  ];
+  const currentItem = navItems.find(item => item.id === activePage);
+  const pageTitle = currentItem?.label || (activePage === "settings" ? "Settings" : "");
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex flex-col">
+    <div className="min-h-screen relative overflow-hidden flex bg-background">
       {/* Background Image / Effects */}
       <div className="fixed inset-0 z-[-1] pointer-events-none">
          <img 
@@ -36,79 +35,63 @@ export default function Home() {
          <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background to-background/90 backdrop-blur-[2px]"></div>
       </div>
 
-      {/* Header */}
-      <header className="sticky top-0 z-30 w-full border-b border-border/50 bg-background/50 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 glow-primary">
-               <Shield className="w-5 h-5 text-primary absolute" />
-            </div>
-            <h1 className="font-display font-bold text-xl tracking-wide">
-              Privacy<span className="text-primary font-light">Tools</span>
-            </h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => setIsHistoryOpen(true)} className="relative">
-              <History className="w-5 h-5" />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={toggleTheme}>
-              {theme === "dark" ? <Sun className="w-5 h-5 text-yellow-400" /> : <Moon className="w-5 h-5 text-indigo-400" />}
-            </Button>
-          </div>
-        </div>
-      </header>
+      {/* Sidebar */}
+      <Sidebar 
+        activePage={activePage} 
+        setActivePage={setActivePage} 
+        isMobileOpen={isMobileSidebarOpen}
+        setIsMobileOpen={setIsMobileSidebarOpen}
+      />
 
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col">
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col md:pl-20 lg:pl-64 transition-all duration-300 min-w-0">
         
-        {/* Custom Animated Tabs */}
-        <div className="w-full max-w-2xl mx-auto mb-8 relative z-10">
-          <GlassCard className="p-1.5 flex gap-1 rounded-2xl relative">
-            {tabs.map((tab) => {
-              const isActive = activeTab === tab.id;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as Tab)}
-                  className={`relative flex-1 py-3 px-4 text-sm font-medium font-display uppercase tracking-wider rounded-xl transition-colors duration-300 z-10 flex items-center justify-center gap-2
-                    ${isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-white/5'}
-                  `}
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeTab"
-                      className="absolute inset-0 bg-background dark:bg-muted/50 rounded-xl shadow-lg border border-border"
-                      transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                    />
-                  )}
-                  <span className="relative z-20 flex items-center gap-2">
-                    <Icon className={`w-4 h-4 ${isActive ? '' : 'opacity-70'}`} style={{ color: isActive ? `hsl(${tab.color})` : undefined }} /> 
-                    <span className="hidden sm:inline">{tab.label}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </GlassCard>
-        </div>
+        {/* Header */}
+        <header className="sticky top-0 z-30 w-full border-b border-border/50 bg-background/50 backdrop-blur-xl">
+          <div className="px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsMobileSidebarOpen(true)}>
+                <Menu className="w-5 h-5" />
+              </Button>
+              <h1 className="font-display font-bold text-lg tracking-wide hidden sm:block">
+                {pageTitle}
+              </h1>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => setIsHistoryOpen(true)}>
+                <History className="w-5 h-5" />
+              </Button>
+              <Button variant="ghost" size="icon" onClick={toggleTheme}>
+                {theme === "dark" ? <Sun className="w-5 h-5 text-yellow-400" /> : <Moon className="w-5 h-5 text-indigo-400" />}
+              </Button>
+            </div>
+          </div>
+        </header>
 
-        {/* Tab Content Area */}
-        <div className="flex-1 relative z-10">
-           <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
+        {/* Page Content */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activePage}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
               className="h-full"
-           >
-             {activeTab === "privacy" && <PrivacyCleaner />}
-             {activeTab === "encode" && <Encoder />}
-             {activeTab === "decode" && <Decoder />}
-           </motion.div>
-        </div>
-      </main>
+            >
+              {activePage === "dashboard" && <Dashboard navigate={(p) => setActivePage(p as PageId)} />}
+              {activePage === "privacy" && <PrivacyCleaner />}
+              {activePage === "encode" && <Encoder />}
+              {activePage === "decode" && <Decoder />}
+              {activePage === "url-shortener" && <URLShortener />}
+              {activePage === "settings" && <SettingsPage />}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
 
-      {/* History Sidebar Component */}
+      {/* History Sidebar */}
       <HistorySidebar isOpen={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />
     </div>
   );

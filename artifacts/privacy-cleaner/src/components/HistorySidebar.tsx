@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useHistory, HistoryEntry } from "@/hooks/use-app-state";
 import { formatDistanceToNow } from "date-fns";
-import { History, Search, Trash2, Shield, Code, Unlock, X } from "lucide-react";
+import { History, Search, Trash2, Shield, Code, Unlock, X, Link as LinkIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export function HistorySidebar({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
@@ -19,6 +19,7 @@ export function HistorySidebar({ isOpen, onClose }: { isOpen: boolean, onClose: 
       case 'privacy': return <Shield className="w-4 h-4 text-primary" />;
       case 'encoded': return <Code className="w-4 h-4 text-secondary" />;
       case 'decoded': return <Unlock className="w-4 h-4 text-accent" />;
+      case 'url_shortened': return <LinkIcon className="w-4 h-4 text-primary" />;
       default: return <History className="w-4 h-4" />;
     }
   };

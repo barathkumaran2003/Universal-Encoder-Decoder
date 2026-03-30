@@ -1,0 +1,199 @@
+{
+  "project_name": "Etoolspot - Privacy + Encoder + URL Shortener Suite",
+  "framework": "React + Vite",
+  "description": "A modern SaaS-style tool suite including Privacy Data Cleaner, Universal Encoder/Decoder, and URL Shortener. Includes dashboard, settings, and full localStorage-based persistence with premium UI.",
+
+  "features": {
+    "privacy_cleaner": [
+      "Paste or type text input",
+      "Detect and remove emails",
+      "Detect and remove phone numbers",
+      "Detect and remove links and sensitive data",
+      "Highlight sensitive data before removal",
+      "Cleaned output preview",
+      "Copy cleaned text",
+      "Download cleaned text"
+    ],
+
+    "encoder_decoder": [
+      "Encode text, URL, image, audio, video, document into text",
+      "Decode encoded text back to original format",
+      "File upload support",
+      "Base64 encoding/decoding",
+      "Download decoded files",
+      "Preview encoded/decoded content"
+    ],
+
+    "url_shortener": [
+      "Convert long URLs into short URLs",
+      "Custom short code support (1-5 characters)",
+      "Auto-generate random short codes",
+      "Copy shortened URL",
+      "Redirect simulation (local mapping)",
+      "Track number of clicks (localStorage)",
+      "History of shortened URLs"
+    ],
+
+    "dashboard": [
+      "Overview cards (total cleaned, encoded, shortened)",
+      "Recent activity list",
+      "Quick access buttons to tools",
+      "Statistics stored from localStorage"
+    ],
+
+    "settings": [
+      "Toggle light/dark mode",
+      "Clear all history",
+      "Export data as JSON",
+      "Import saved data",
+      "Customize theme colors (primary/accent)"
+    ],
+
+    "advanced_features": [
+      "Tabbed tool navigation",
+      "Real-time preview",
+      "Search history",
+      "Delete history",
+      "Auto-save preferences",
+      "Reusable components"
+    ],
+
+    "storage": {
+      "type": "localStorage",
+      "keys": [
+        "privacy_history",
+        "encoded_history",
+        "decoded_history",
+        "url_history",
+        "dashboard_stats",
+        "user_preferences",
+        "theme_mode"
+      ],
+      "persist": true
+    }
+  },
+
+  "ui_design": {
+    "theme": "Ultra Modern Bright SaaS UI",
+    "mode": ["Light Mode", "Dark Mode"],
+
+    "style": [
+      "Bright gradients (indigo, cyan, purple, pink)",
+      "Glassmorphism cards",
+      "Glow effects",
+      "Smooth animations",
+      "Premium SaaS look",
+      "High contrast typography"
+    ],
+
+    "color_palette": {
+      "primary": "#6366F1",
+      "secondary": "#06B6D4",
+      "accent": "#EC4899",
+      "dark_bg": "#020617",
+      "light_bg": "#F8FAFC",
+      "text_dark": "#0F172A",
+      "text_light": "#E2E8F0"
+    },
+
+    "layout": {
+      "navbar": "Top bar with current tool name + theme toggle",
+      "sidebar": "Collapsible sidebar with Dashboard, Tools, Settings",
+      "main": "Dynamic content area",
+      "tools_tabs": ["Privacy Cleaner", "Encoder", "Decoder", "URL Shortener"],
+      "panels": "Split input/output layout",
+      "bottom": "History section"
+    },
+
+    "components": [
+      "Sidebar navigation",
+      "Dashboard cards",
+      "Glowing textarea",
+      "File upload drag & drop",
+      "Short URL input box",
+      "Copy/download buttons",
+      "History cards",
+      "Theme toggle",
+      "Tabs navigation"
+    ],
+
+    "animations": [
+      "Framer Motion transitions",
+      "Hover scaling",
+      "Fade/slide animations",
+      "Button glow"
+    ],
+
+    "images": [
+      "Futuristic tech dashboard",
+      "Cybersecurity UI background",
+      "Neon gradient abstract"
+    ]
+  },
+
+  "logic": {
+    "regex_patterns": {
+      "email": "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-z]{2,}",
+      "phone": "\\b\\d{10}\\b",
+      "links": "https?:\\/\\/[^\\s]+"
+    },
+
+    "cleaning_method": "Replace detected patterns with [REMOVED]",
+
+    "encoding": {
+      "method": "Base64 encoding using FileReader API"
+    },
+
+    "decoding": {
+      "method": "Base64 decoding"
+    },
+
+    "url_shortening": {
+      "method": "Generate short codes and map original URLs using localStorage",
+      "example": "etoolspot.local/ab12",
+      "custom_code": true,
+      "tracking": "increment click count in localStorage"
+    }
+  },
+
+  "pages": [
+    "Dashboard",
+    "PrivacyEncoderTool",
+    "URLShortener",
+    "Settings"
+  ],
+
+  "tech_stack": {
+    "frontend": "React + Vite",
+    "state_management": "Context API + useState",
+    "styling": "Tailwind CSS",
+    "animations": "Framer Motion",
+    "icons": "Lucide React"
+  },
+
+  "folder_structure": {
+    "src": [
+      "components",
+      "pages",
+      "utils",
+      "hooks",
+      "context",
+      "assets"
+    ]
+  },
+
+  "special_instructions": [
+    "No backend or database",
+    "Use only localStorage",
+    "UI must be highly modern and attractive",
+    "Support light and dark mode",
+    "Navbar should show only current tool name",
+    "Use bright gradients",
+    "Mobile responsive",
+    "Add loading animations",
+    "Keep scalable architecture",
+    "Clean reusable code"
+  ],
+
+  "run_command": "npm install && npm run dev"
+}
